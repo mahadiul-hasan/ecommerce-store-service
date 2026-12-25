@@ -7,10 +7,16 @@ export type StoreRole = "owner" | "manager" | "staff" | "delivery";
 
 export interface Store {
   id: string;
+  ownerUserId: string;
   slug: string;
   name: string;
   description: string | null;
   logoMediaId: string | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  contactEmail: string;
+  contactPhone: string;
+  address: string;
   status: StoreStatus;
   /**
    * Platform commission in basis points (1000 = 10.00%). Integer math only;
@@ -25,6 +31,11 @@ export interface StoreMember {
   storeId: string;
   userId: string;
   role: StoreRole;
+  /**
+   * Explicit store-scoped permissions granted via AddStoreMember. Empty
+   * means "derive from role" (see STORE_ROLE_PERMISSIONS).
+   */
+  permissions: string[];
   invitedBy: string | null;
   joinedAt: Date;
 }

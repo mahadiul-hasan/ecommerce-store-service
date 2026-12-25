@@ -15,8 +15,9 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY migrations ./migrations
+COPY contracts ./contracts
 USER app
-EXPOSE 8083
+EXPOSE 50053 8083
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8083/healthz || exit 1
 CMD ["node", "dist/index.js"]

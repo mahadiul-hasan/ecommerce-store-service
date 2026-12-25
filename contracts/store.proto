@@ -1,0 +1,129 @@
+// Store service contract — platform.v1
+// Contract-first: services generate code from this file in their own repo.
+// Breaking changes require a new package version (platform.v2).
+syntax = "proto3";
+
+package platform.v1;
+
+import "common.proto";
+
+option go_package = "example.com/platform/contracts/gen/go/platformv1;platformv1";
+
+// Stores (vendors), seller onboarding, commission, and store membership.
+// Store-scoped permissions require membership of the target store.
+service StoreService {
+  rpc CreateStore(CreateStoreRequest) returns (Store);
+  rpc GetStore(GetStoreRequest) returns (Store);
+  rpc GetStoreBySlug(GetStoreBySlugRequest) returns (Store);
+  rpc UpdateStore(UpdateStoreRequest) returns (Store);
+  rpc ListStores(ListStoresRequest) returns (ListStoresResponse);
+  rpc UpdateStoreStatus(UpdateStoreStatusRequest) returns (Store); // admin
+  rpc AddStoreMember(AddStoreMemberRequest) returns (StoreMember);
+  rpc RemoveStoreMember(RemoveStoreMemberRequest) returns (Empty);
+  rpc ListStoreMembers(ListStoreMembersRequest) returns (ListStoreMembersResponse);
+  rpc CheckStoreAccess(CheckStoreAccessRequest) returns (CheckStoreAccessResponse);
+}
+
+enum StoreStatus {
+  STORE_STATUS_UNSPECIFIED = 0;
+  STORE_STATUS_PENDING = 1;   // awaiting admin approval
+  STORE_STATUS_ACTIVE = 2;
+  STORE_STATUS_SUSPENDED = 3;
+  STORE_STATUS_CLOSED = 4;
+}
+
+message Store {
+  string store_id = 1;
+  string owner_user_id = 2;
+  string name = 3;
+  string slug = 4;
+  string description = 5;
+  string logo_url = 6;
+  string banner_url = 7;
+  StoreStatus status = 8;
+  // Platform commission in basis points (e.g. 500 = 5.00%).
+  int32 commission_basis_points = 9;
+  string contact_email = 10;
+  string contact_phone = 11;
+  string address = 12;
+  int64 created_at = 13;
+  int64 updated_at = 14;
+}
+
+message StoreMember {
+  string store_id = 1;
+  string user_id = 2;
+  Role role = 3; // ROLE_SELLER (owner) or ROLE_STORE_STAFF
+  repeated string permissions = 4; // store-scoped "resource:action" names
+  int64 joined_at = 5;
+}
+
+message CreateStoreRequest {
+  string owner_user_id = 1;
+  string name = 2;
+  string slug = 3;
+  string description = 4;
+  string contact_email = 5;
+  string contact_phone = 6;
+  string address = 7;
+}
+
+message GetStoreRequest { string store_id = 1; }
+message GetStoreBySlugRequest { string slug = 1; }
+
+message UpdateStoreRequest {
+  string store_id = 1;
+  string actor_user_id = 2; // must be a member with store:update
+  string name = 3;
+  string description = 4;
+  string logo_url = 5;
+  string banner_url = 6;
+  string contact_email = 7;
+  string contact_phone = 8;
+  string address = 9;
+}
+
+message ListStoresRequest {
+  PaginationRequest pagination = 1;
+  string search = 2;
+  StoreStatus status = 3;
+  string owner_user_id = 4; // optional filter
+}
+
+message ListStoresResponse {
+  repeated Store stores = 1;
+  PaginationResponse pagination = 2;
+}
+
+message UpdateStoreStatusRequest {
+  string store_id = 1;
+  StoreStatus status = 2;
+  string reason = 3;
+}
+
+message AddStoreMemberRequest {
+  string store_id = 1;
+  string actor_user_id = 2;
+  string user_id = 3;
+  repeated string permissions = 4;
+}
+
+message RemoveStoreMemberRequest {
+  string store_id = 1;
+  string actor_user_id = 2;
+  string user_id = 3;
+}
+
+message ListStoreMembersRequest { string store_id = 1; }
+message ListStoreMembersResponse { repeated StoreMember members = 1; }
+
+message CheckStoreAccessRequest {
+  string store_id = 1;
+  string user_id = 2;
+  string permission = 3; // e.g. "product:create"
+}
+
+message CheckStoreAccessResponse {
+  bool allowed = 1;
+  StoreMember member = 2; // present when the user is a member
+}
